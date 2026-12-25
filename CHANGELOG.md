@@ -546,6 +546,11 @@ SessionStart warning. The same ADR records why
 — `block-destructive.sh` and the OpenCode globs do). See
 [ADR 0016](docs/decisions/0016-filter-shape-probe-guard-selftest-anchored-gate.md).
 
+- `.agents/hooks/block-destructive.sh` parses under bash 3.2, which is `/bin/sh`
+  on macOS. The embedded matcher was a heredoc directly inside `$(...)`, where
+  bash 3.2 trips over unpaired quotes and backticks in the body; the script
+  died on a syntax error with exit 2, so PreToolUse denied **every** Bash call.
+  The heredoc now sits in a function; verdicts are unchanged.
 - `.agents/hooks/block-destructive.sh` no longer fails open on the eight
   command shapes issue #40 measured against the quote-aware matcher #39
   shipped: an operation past a quote nested inside a runner's script

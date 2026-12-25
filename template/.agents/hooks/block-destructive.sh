@@ -100,7 +100,12 @@ if ! python3 -c '' >/dev/null 2>&1; then
 	exit 2
 fi
 
-program=$(cat <<'PYEOF'
+# The heredoc sits in a function, not directly inside `$(...)`: bash 3.2, which
+# is /bin/sh on macOS, scans a command substitution for quotes without skipping
+# heredoc bodies, so an unpaired quote or backtick in the program is a syntax
+# error there - and the guard then denies every command.
+matcher_source() {
+	cat <<'PYEOF'
 import os
 import re
 import sys
@@ -488,7 +493,8 @@ except BaseException as exc:  # a failed check is a deny, never a pass
 
 sys.exit(0)
 PYEOF
-)
+}
+program=$(matcher_source)
 
 # Anything but a token-backed allow or a rule's deny is a failed check, and a
 # failed check denies: `python3 -c ''` above proves an interpreter starts, not
