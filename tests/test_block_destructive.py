@@ -19,6 +19,7 @@ change that silently flips them is a behaviour change to re-document, not an
 accidental improvement.
 """
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -363,6 +364,19 @@ class TestFailurePosture(unittest.TestCase):
         for command in TRUE_POSITIVES + FALSE_POSITIVES_FIXED_BY_ADR_0015:
             with self.subTest(command=command):
                 self.assertIn(verdict(command).returncode, (ALLOW, DENY))
+
+
+class TestPortability(unittest.TestCase):
+    def test_no_heredoc_inside_command_substitution(self):
+        # bash 3.2 (/bin/sh on macOS) looks for quotes in heredoc bodies when
+        # they sit inside `$(...)`, so one unpaired quote there is a syntax
+        # error and the guard denies everything. Newer shells parse it fine, so
+        # running the guard on Linux cannot catch this; the source can.
+        for script in sorted(GUARD.parent.glob("*.sh")):
+            with self.subTest(script=script.name):
+                self.assertNotRegex(
+                    script.read_text(), re.compile(r"\$\([^()]*<<")
+                )
 
 
 if __name__ == "__main__":
